@@ -1,2 +1,9 @@
 *.md~
 *.rexx~
+/crexx/*.rxas
+/crexx/*.rxbin
+/crexx/*.crexx-driver.lock
+/crexx/build
+/crexx/build.exe
+/crexx/build.c
+/crexx/build_linked.rxproviders

@@ -26,17 +26,74 @@ Table: Comment-hidden tags. {#tbl:id}
 
 Note: {#tbl:id} signals to pandoc that this table goes into the list of tables.
 
-## Use
-To use this in your document build process:
+## Build a publication
 
-create a subdirectory `tex/book` into your document directory. The base directory can contain `.tex` and `.md` files.
-It is advised to concentrate tex process metadata in a tex/boilerplate directory, and to build the publication in `book`.
+Keep chapters in the publication root alongside a master TeX file named
+after the directory, for example `Demo/Demo.tex`. Use a separate basename
+for each Markdown chapter. Run either command from `Demo/tex/book`, a
+disposable working directory. Both commands produce `Demo.pdf` there.
 
-run in the tex/book subdirectory:
+```sh
+mkdir -p tex/book
+cd tex/book
 
-```
+# ooRexx (the original entry point forwards to oorexx/build.rexx)
 rexx ~/apps/TextTools/build.rexx
+
+# cREXX VM
+crexx ~/apps/TextTools/crexx/build.crexx
+
+# Pass publication options after --args
+crexx ~/apps/TextTools/crexx/build.crexx --args -copy -show
+
+# Package once on each target platform, then rerun after source changes
+crexx ~/apps/TextTools/crexx/build.crexx --native --noexec
+
+# Run the resulting native executable
+~/apps/TextTools/crexx/build -copy -show
 ```
+
+Use a recent Pandoc supporting `--syntax-highlighting=none`. For PDF builds
+install XeLaTeX, makeindex, Biber, xdvipdfmx and your publication's fonts
+and packages. Only build trusted publications because XeLaTeX runs with
+shell escape enabled. The cREXX entry point is a single Level B source file.
+The driver writes build products beside the source. Use a writable checkout
+and a cREXX installation with native packaging support for `--native`.
+Use the appropriate local paths on each platform (for example `build.exe`
+on Windows). The optional Unix `crexx/build.sh` compatibility wrapper
+forwards its arguments to the driver and honors `CREXX_BIN`.
+
+All three invocations accept the same arguments.
+
+- `prepare` converts Markdown, extracts listings and stages assets without typesetting.
+- `build` (default) also runs the PDF tools. Append `-copy` to copy the PDF
+  to an existing `CLOUDDRIVE` directory, `-show` to open it on macOS, or
+  `-crexx` to upload it to `netrexx@rexxla.org:files/crexx/docs`. The latter
+  is a publishing option, independent of which interpreter you use.
+
+For `CLOUDDRIVE`, both launchers accept spaces and shell-escaped spaces
+such as `Mobile\ Documents`. With `-copy -show`, macOS opens the local PDF
+even if copying fails. A failed copy still produces a nonzero exit status.
+
+## Compatibility and tests
+
+The cREXX implementation adapts `tools/texttools` from `crexx-fork`
+(revision `112fc3b111b349127956f063df996083e84a7497`). The four-manual
+driver, font profiles, highlighting and chapter-specific rewrites remain
+in that repository. Both implementations here use the publication's own
+`listings`, `terminaloutput` and `\splice` definitions.
+
+Compared with the older ooRexx scripts, both versions regenerate all chapters,
+preserve filename case, disable Pandoc wrapping and YAML metadata blocks,
+and keep separate numbered snapshots for repeated listing names.
+A named fence such as ```` ```rexx <!--Example.rexx--> ```` writes the latest
+body to `Example.rexx` and prints each snapshot separately. Use plain filenames
+without directory components. Both builds stop on tool errors and run
+additional XeLaTeX passes to settle references after indexing and Biber.
+
+Run `python3 tests/parity.py` from this checkout to compare generated files
+using real Pandoc and substitute PDF tools. Add `--native` to test the packaged executable. Run `sh tests/pdf.sh` for a real
+PDF comparison with `pdftotext`.
 
 ## Use as a git submodule
 It is also possible to check this out as a submodule of the git repo that contains your publication.
